@@ -1,1 +1,118 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@theme {
+  --color-paper: #e0ebed;
+  --color-ink: #132e31;
+  --color-muted: #53676b;
+  --color-line: #dce5e6;
+  --color-accent: #107783;
+  --color-accent-strong: #0c6069;
+  --color-accent-soft: #e7f3f3;
+}
+
+body {
+  color: var(--color-ink);
+}
+
+.sign-in-preview {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 9% 0%, #397785, transparent 62%),
+    linear-gradient(150deg, #104c57, #062e30 76%);
+}
+
+.sign-in-preview::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(#c7f4f416 1px, transparent 1px),
+    linear-gradient(90deg, #c7f4f416 1px, transparent 1px);
+  background-size: 3.25rem 3.25rem;
+  mask-image: linear-gradient(#000, transparent 86%);
+  content: "";
+}
+
+.preview-illustration {
+  position: relative;
+  width: min(100%, 27rem);
+  height: 20rem;
+  margin-inline: auto;
+}
+
+.preview-card {
+  position: absolute;
+  display: grid;
+  gap: 0.8rem;
+  width: 58%;
+  padding: 1rem;
+  border: 1px solid #c9e1e2;
+  border-radius: 0.8rem;
+  box-shadow: 0 0 0 4px #80c2c34a, 0 16px 34px #031d2460;
+  background: linear-gradient(145deg, #fff, #f0f7f7);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+}
+
+.preview-card-title {
+  font-weight: 650;
+}
+
+.preview-overview { top: 0.5rem; left: 10%; }
+.preview-today { top: 7.15rem; right: 0; }
+.preview-goal { bottom: 0.65rem; left: 0; }
+
+.preview-ring {
+  display: grid;
+  flex-shrink: 0;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(#157e8a 0 75%, #d5e8e9 75% 100%);
+}
+
+.preview-ring::after {
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f8fbfb;
+  content: "";
+}
+
+.preview-task {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1;
+}
+
+.preview-task-check {
+  display: grid;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.25rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.preview-task-open {
+  border: 1px solid #a6c1c4;
+  background: transparent;
+}
+
+.preview-meter {
+  height: 0.38rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #d5e8e9;
+}
+
+.preview-meter span {
+  display: block;
+  width: 75%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
