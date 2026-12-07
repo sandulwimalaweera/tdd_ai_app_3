@@ -3,13 +3,28 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   FLUSH, PAUSE, PERSIST, PURGE, REGISTER, REHYDRATE, persistReducer, persistStore,
 } from 'redux-persist'
-import storageSession from 'redux-persist/lib/storage/session'
 import { clearLegacySession } from './auth'
 import { authReducer } from './authSlice'
 
+const sessionStorageAdapter = {
+  async getItem(key: string) {
+    return sessionStorage.getItem(key)
+  },
+  async setItem(key: string, value: string) {
+    sessionStorage.setItem(key, value)
+  },
+  async removeItem(key: string) {
+    sessionStorage.removeItem(key)
+  },
+}
+
 export const store = configureStore({
   reducer: {
-    auth: persistReducer({ key: 'auth', storage: storageSession, whitelist: ['session'] }, authReducer),
+    auth: persistReducer({
+      key: 'auth',
+      storage: sessionStorageAdapter,
+      whitelist: ['session'],
+    }, authReducer),
   },
   // Sign-in actions carry credentials in thunk metadata and the token in the response.
   devTools: false,
@@ -21,7 +36,9 @@ export const store = configureStore({
 })
 
 export const persistor = persistStore(store, undefined, () => {
-  void persistor.flush().then(clearLegacySession)
+  queueMicrotask(() => {
+    void persistor.flush().then(clearLegacySession)
+  })
 })
 
 export const useAppDispatch = useDispatch.withTypes<typeof store.dispatch>()
