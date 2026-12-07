@@ -1,16 +1,39 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { DashboardPage } from './DashboardPage'
 import { SignInPage } from './SignInPage'
+import { authenticatedApi, bearerToken, revokeSession } from './auth'
 import { signedOut } from './authSlice'
-import { persistor, useAppDispatch, useAppSelector } from './store'
+import { persistor, store, useAppDispatch, useAppSelector } from './store'
 
 function App() {
   const session = useAppSelector((state) => state.auth.session)
   const dispatch = useAppDispatch()
+  const token = session?.access_token
 
-  function signOut() {
-    dispatch(signedOut())
-    void persistor.flush()
+  useEffect(() => {
+    if (!token) return
+
+    const controller = new AbortController()
+    void authenticatedApi.get('/user', {
+      headers: { Authorization: bearerToken(token) },
+      signal: controller.signal,
+    }).catch(() => {
+      // The API interceptor handles unauthorized responses. Transient failures preserve the session.
+    })
+
+    return () => controller.abort()
+  }, [token])
+
+  async function signOut() {
+    if (!token) return
+
+    await revokeSession(token)
+
+    if (store.getState().auth.session?.access_token === token) {
+      dispatch(signedOut())
+      await persistor.flush()
+    }
   }
 
   return (

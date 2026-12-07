@@ -5,8 +5,23 @@ import type { Session } from './auth'
 
 const controlFocus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
 
-export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSignOut: () => void }) {
+export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSignOut: () => Promise<void> }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
+
+  async function handleSignOut() {
+    setIsSigningOut(true)
+    setSignOutFailed(false)
+
+    try {
+      await onSignOut()
+    } catch {
+      setSignOutFailed(true)
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
@@ -27,9 +42,12 @@ export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSi
               Dashboard
             </NavLink>
           </nav>
-          <button type="button" onClick={onSignOut} className={controlFocus + ' rounded-xl px-4 py-3 text-left text-sm font-medium text-muted hover:bg-accent-soft'}>
-            Sign out
+          <button type="button" onClick={handleSignOut} disabled={isSigningOut} className={controlFocus + ' rounded-xl px-4 py-3 text-left text-sm font-medium text-muted hover:bg-accent-soft disabled:cursor-wait'}>
+            {isSigningOut ? 'Signing out…' : 'Sign out'}
           </button>
+          {signOutFailed && (
+            <p role="alert" className="px-4 text-sm text-red-800">Could not sign out. Please try again.</p>
+          )}
         </aside>
         <main aria-label="Dashboard" className="flex-1" />
       </div>

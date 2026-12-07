@@ -12,6 +12,27 @@ export type Session = {
   user: User
 }
 
+export const authenticatedApi = axios.create({
+  baseURL: '/api',
+  headers: { Accept: 'application/json' },
+  timeout: 15_000,
+})
+
+export function bearerToken(token: string) {
+  return `Bearer ${token}`
+}
+
+export async function revokeSession(token: string) {
+  try {
+    await authenticatedApi.post('/sign-out', undefined, {
+      headers: { Authorization: bearerToken(token) },
+    })
+  } catch (error) {
+    // A rejected token is already unusable.
+    if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error
+  }
+}
+
 const sessionKey = 'personal-tracker.session'
 
 export function readLegacySession(): Session | null {
