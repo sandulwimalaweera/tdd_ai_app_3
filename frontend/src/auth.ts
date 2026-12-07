@@ -14,7 +14,7 @@ export type Session = {
 
 const sessionKey = 'personal-tracker.session'
 
-export function readSession(): Session | null {
+export function readLegacySession(): Session | null {
   try {
     const stored = sessionStorage.getItem(sessionKey)
     if (!stored) return null
@@ -30,15 +30,11 @@ export function readSession(): Session | null {
   }
 }
 
-export function storeSession(session: Session | null) {
+export function clearLegacySession() {
   try {
-    if (session) {
-      sessionStorage.setItem(sessionKey, JSON.stringify(session))
-    } else {
-      sessionStorage.removeItem(sessionKey)
-    }
+    sessionStorage.removeItem(sessionKey)
   } catch {
-    // The current page session still works when browser storage is unavailable.
+    // Browser storage can be unavailable.
   }
 }
 
