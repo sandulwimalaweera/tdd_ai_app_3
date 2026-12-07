@@ -1,10 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit'
+import { isAxiosError } from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   FLUSH, PAUSE, PERSIST, PURGE, REGISTER, REHYDRATE, persistReducer, persistStore,
 } from 'redux-persist'
-import { clearLegacySession } from './auth'
-import { authReducer } from './authSlice'
+import { authenticatedApi, bearerToken, clearLegacySession } from './auth'
+import { authReducer, signedOut } from './authSlice'
 
 const sessionStorageAdapter = {
   async getItem(key: string) {
@@ -39,6 +40,18 @@ export const persistor = persistStore(store, undefined, () => {
   queueMicrotask(() => {
     void persistor.flush().then(clearLegacySession)
   })
+})
+
+authenticatedApi.interceptors.response.use(undefined, (error: unknown) => {
+  const session = store.getState().auth.session
+
+  if (session && isAxiosError(error) && error.response?.status === 401 &&
+    error.config?.headers.get('Authorization') === bearerToken(session.access_token)) {
+    store.dispatch(signedOut())
+    void persistor.flush()
+  }
+
+  return Promise.reject(error)
 })
 
 export const useAppDispatch = useDispatch.withTypes<typeof store.dispatch>()
