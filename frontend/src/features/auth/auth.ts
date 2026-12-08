@@ -95,10 +95,17 @@ export function signInError(error: unknown) {
   }
 }
 
-export function registrationErrorMessage(error: unknown) {
+export type RegistrationFeedback = { message?: string; fields?: Record<string, string> }
+
+export function registrationFeedback(error: unknown): RegistrationFeedback {
   const response = axios.isAxiosError<{ errors?: Record<string, string[]> }>(error) ? error.response : undefined
-  const messages = Object.values(response?.data?.errors ?? {}).flat().join(' ')
-  if (messages) return messages
-  if (response?.status === 429) return 'Too many attempts. Try again in a minute.'
-  return 'Could not create your account. Please try again.'
+  if (response?.status === 422 && response.data?.errors) {
+    const fields = Object.fromEntries(Object.entries(response.data.errors)
+      .filter(([name, messages]) => ['name', 'email', 'password', 'password_confirmation'].includes(name) && messages?.length)
+      .map(([name, messages]) => [name, messages.join(' ')]))
+    if (Object.keys(fields).length) return { fields }
+  }
+  return { message: response?.status === 429
+    ? 'Too many attempts. Try again in a minute.'
+    : 'Could not create your account. Please try again.' }
 }
