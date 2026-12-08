@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['title', 'description', 'status'])]
+#[Fillable(['title', 'description', 'status', 'due_date'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -27,6 +27,9 @@ class Task extends Model
      */
     protected function casts(): array
     {
-        return ['status' => TaskStatus::class];
+        return [
+            'status' => TaskStatus::class,
+            'due_date' => 'date',
+        ];
     }
 }

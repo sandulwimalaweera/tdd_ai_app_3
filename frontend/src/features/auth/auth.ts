@@ -12,11 +12,14 @@ export type Session = {
   user: User
 }
 
-export const authenticatedApi = axios.create({
+const apiDefaults = {
   baseURL: '/api',
   headers: { Accept: 'application/json' },
   timeout: 15_000,
-})
+}
+
+const publicApi = axios.create(apiDefaults)
+export const authenticatedApi = axios.create(apiDefaults)
 
 export function bearerToken(token: string) {
   return `Bearer ${token}`
@@ -59,18 +62,19 @@ export function clearLegacySession() {
   }
 }
 
-export async function signIn(email: string, password: string) {
-  const response = await axios.post<{ data: Session }>('/api/sign-in', {
-    email,
-    password,
-  }, {
-    headers: { Accept: 'application/json' },
-    timeout: 15_000,
-  })
+export function signIn(email: string, password: string) {
+  return requestSession('/sign-in', { email, password })
+}
 
+export function registerAccount(fields: FormData) {
+  return requestSession('/register', Object.fromEntries(fields))
+}
+
+async function requestSession(path: string, fields: Record<string, FormDataEntryValue>) {
+  const response = await publicApi.post<{ data: Session }>(path, fields)
   const session = response.data?.data
   if (!session?.access_token || session.token_type !== 'Bearer' || !session.user) {
-    throw new Error('Invalid sign-in response')
+    throw new Error('Invalid authentication response')
   }
 
   return session
@@ -89,4 +93,19 @@ export function signInError(error: unknown) {
     default:
       return 'Could not reach the sign-in service. Please try again.'
   }
+}
+
+export type RegistrationFeedback = { message?: string; fields?: Record<string, string> }
+
+export function registrationFeedback(error: unknown): RegistrationFeedback {
+  const response = axios.isAxiosError<{ errors?: Record<string, string[]> }>(error) ? error.response : undefined
+  if (response?.status === 422 && response.data?.errors) {
+    const fields = Object.fromEntries(Object.entries(response.data.errors)
+      .filter(([name, messages]) => ['name', 'email', 'password', 'password_confirmation'].includes(name) && messages?.length)
+      .map(([name, messages]) => [name, messages.join(' ')]))
+    if (Object.keys(fields).length) return { fields }
+  }
+  return { message: response?.status === 429
+    ? 'Too many attempts. Try again in a minute.'
+    : 'Could not create your account. Please try again.' }
 }

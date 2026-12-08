@@ -1,86 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { TaskDeleteDialog } from './TaskDeleteDialog'
+import { useTaskPage } from './useTaskPage'
+import { TaskRow } from './TaskRow'
+import { buttonStyle } from './taskButtonStyles'
 import { TaskForm } from './TaskForm'
 import {
-  createTask, deleteTask, listTasks, taskSaveFeedback, taskStatusLabels, updateTask,
-  type Task, type TaskFieldErrors, type TaskInput, type TaskPage, type TaskStatusFilter,
+  createTask, deleteTask, taskSaveFeedback, taskStatusLabels, updateTask,
+  type Task, type TaskFieldErrors, type TaskInput, type TaskStatusFilter,
 } from './tasks'
-
-type TaskListState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; taskPage: TaskPage }
 
 type TaskEditor = { mode: 'create' } | { mode: 'edit'; task: Task }
 
-const statusStyles: Record<Task['status'], string> = {
-  pending: 'bg-slate-100 text-slate-700',
-  in_progress: 'bg-amber-100 text-amber-900',
-  completed: 'bg-accent-soft text-accent-strong',
-}
+function localCalendarDate() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
 
-const buttonBase = 'min-h-11 rounded-lg border border-line px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:hover:bg-white'
-const buttonStyle = buttonBase + ' text-accent-strong hover:bg-accent-soft'
-
-type TaskRowProps = {
-  task: Task
-  actionsDisabled: boolean
-  isUpdatingStatus: boolean
-  onEdit: (trigger: HTMLButtonElement) => void
-  onDelete: (trigger: HTMLButtonElement) => void
-  onStatusChange: (status: Task['status']) => void
-}
-
-function TaskRow({ task, actionsDisabled, isUpdatingStatus, onEdit, onDelete, onStatusChange }: TaskRowProps) {
-  return (
-    <li className="flex flex-col items-start gap-3 px-4 py-4 sm:flex-row sm:justify-between sm:px-5">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="font-semibold wrap-anywhere">{task.title}</h2>
-        {task.description && (
-          <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted">{task.description}</p>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <select
-          aria-label={`Status for ${task.title}`}
-          value={task.status}
-          disabled={actionsDisabled}
-          onChange={(event) => onStatusChange(event.currentTarget.value as Task['status'])}
-          className={`min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${statusStyles[task.status]}`}
-        >
-          {Object.entries(taskStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <button
-          type="button"
-          aria-label={`Edit ${task.title}`}
-          disabled={actionsDisabled}
-          onClick={(event) => onEdit(event.currentTarget)}
-          className={buttonStyle}
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          aria-label={`Delete ${task.title}`}
-          disabled={actionsDisabled}
-          onClick={(event) => onDelete(event.currentTarget)}
-          className={buttonBase + ' text-red-800 hover:bg-red-50'}
-        >
-          Delete
-        </button>
-        {isUpdatingStatus && <span role="status" className="text-xs text-muted">Saving…</span>}
-      </div>
-    </li>
-  )
+  return `${now.getFullYear()}-${month}-${day}`
 }
 
 export function TaskList({ token }: { token: string }) {
-  const [page, setPage] = useState(1)
-  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('')
-  const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<TaskListState>({ status: 'loading' })
+  const [today, setToday] = useState(localCalendarDate)
+  const { state, page, statusFilter, goToPage, retry, changeFilter, updateVisibleTask, showCreatedTask, refresh } = useTaskPage(token)
   const [editor, setEditor] = useState<TaskEditor | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [editorError, setEditorError] = useState<{ message: string; fields?: TaskFieldErrors } | null>(null)
@@ -96,38 +37,16 @@ export function TaskList({ token }: { token: string }) {
   const actionsDisabled = editor !== null || updatingStatusFor !== null || taskToDelete !== null
 
   useEffect(() => {
-    const controller = new AbortController()
+    const now = new Date()
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    const timeout = setTimeout(() => setToday(localCalendarDate()), nextDay.getTime() - now.getTime())
 
-    listTasks(token, page, statusFilter, controller.signal).then((taskPage) => {
-      if (controller.signal.aborted) return
+    return () => clearTimeout(timeout)
+  }, [today])
 
-      if (page > taskPage.meta.last_page) {
-        setPage(taskPage.meta.last_page)
-        return
-      }
-
-      setState({ status: 'ready', taskPage })
-    }).catch(() => {
-      if (!controller.signal.aborted) setState({ status: 'error' })
-    })
-
-    return () => controller.abort()
-  }, [token, page, statusFilter, attempt])
-
-  function goToPage(nextPage: number) {
+  function navigateToPage(nextPage: number) {
     setStatusError(null)
-    setState({ status: 'loading' })
-    setPage(nextPage)
-  }
-
-  function retry() {
-    setState({ status: 'loading' })
-    setAttempt((currentAttempt) => currentAttempt + 1)
-  }
-
-  function changeFilter(status: TaskStatusFilter) {
-    setStatusFilter(status)
-    goToPage(1)
+    goToPage(nextPage)
   }
 
   function openEditor(nextEditor: TaskEditor, trigger: HTMLButtonElement) {
@@ -148,21 +67,6 @@ export function TaskList({ token }: { token: string }) {
     })
   }
 
-  function updateVisibleTask(taskId: string, updated?: Task) {
-    setState((current) => {
-      if (current.status !== 'ready') return current
-
-      const data = updated && (!statusFilter || updated.status === statusFilter)
-        ? current.taskPage.data.map((task) => task.id === taskId ? updated : task)
-        : current.taskPage.data.filter((task) => task.id !== taskId)
-
-      return data.length === 0 ? { status: 'loading' } : {
-        status: 'ready',
-        taskPage: { ...current.taskPage, data },
-      }
-    })
-  }
-
   async function saveTask(input: TaskInput) {
     if (!editor || isSaving) return
 
@@ -172,16 +76,14 @@ export function TaskList({ token }: { token: string }) {
     try {
       if (editor.mode === 'create') {
         const created = await createTask(token, input)
-        if (statusFilter && created.status !== statusFilter) setStatusFilter('')
-        setState({ status: 'loading' })
-        setPage(1)
+        showCreatedTask(created)
         setAnnouncement('Task created.')
       } else {
         updateVisibleTask(editor.task.id, await updateTask(token, editor.task.id, input))
         setAnnouncement('Task saved.')
       }
 
-      setAttempt((currentAttempt) => currentAttempt + 1)
+      refresh()
       closeEditor()
     } catch (error) {
       setEditorError(taskSaveFeedback(error))
@@ -200,7 +102,7 @@ export function TaskList({ token }: { token: string }) {
     try {
       const updated = await updateTask(token, task.id, { status })
       updateVisibleTask(task.id, updated)
-      setAttempt((currentAttempt) => currentAttempt + 1)
+      refresh()
       setAnnouncement('Task status updated.')
       if (statusFilter && updated.status !== statusFilter) {
         requestAnimationFrame(() => filterControl.current?.focus())
@@ -240,7 +142,7 @@ export function TaskList({ token }: { token: string }) {
     try {
       await deleteTask(token, taskToDelete.id)
       updateVisibleTask(taskToDelete.id)
-      setAttempt((currentAttempt) => currentAttempt + 1)
+      refresh()
       setAnnouncement('Task deleted.')
       closeDeleteDialog(false)
     } catch {
@@ -251,7 +153,7 @@ export function TaskList({ token }: { token: string }) {
   }
 
   return (
-    <section aria-labelledby="tasks-heading" className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <section aria-labelledby="tasks-heading" className="@container mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 id="tasks-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">My tasks</h1>
         <button
@@ -265,22 +167,6 @@ export function TaskList({ token }: { token: string }) {
       </div>
 
       <p role="status" className="sr-only">{announcement}</p>
-
-      <label className="flex w-fit flex-wrap items-center gap-2 text-sm font-semibold">
-        <span>Filter by status</span>
-        <select
-          ref={filterControl}
-          value={statusFilter}
-          disabled={actionsDisabled}
-          onChange={(event) => changeFilter(event.currentTarget.value as TaskStatusFilter)}
-          className={buttonStyle + ' min-w-36 bg-white'}
-        >
-          <option value="">All</option>
-          {Object.entries(taskStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </label>
 
       {editor && (
         <TaskForm
@@ -306,22 +192,55 @@ export function TaskList({ token }: { token: string }) {
 
       {statusError && <p role="alert" className="text-sm text-red-800">{statusError}</p>}
 
-      <div className="rounded-2xl border border-line bg-white">
+      <div className="rounded-2xl border border-line bg-white shadow-sm">
+        <div className="rounded-t-2xl border-b border-line bg-accent-soft/40 px-4 py-3 sm:px-5">
+          <label className="flex w-fit flex-wrap items-center gap-2 text-sm font-semibold">
+            <span>Filter by status</span>
+            <select
+              ref={filterControl}
+              value={statusFilter}
+              disabled={actionsDisabled}
+              onChange={(event) => {
+                setStatusError(null)
+                changeFilter(event.currentTarget.value as TaskStatusFilter)
+              }}
+              className={buttonStyle + ' min-w-36 bg-white'}
+            >
+              <option value="">All</option>
+              {Object.entries(taskStatusLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         {state.status === 'loading' && (
-          <p role="status" className="px-5 py-8 text-sm text-muted">Loading tasks…</p>
+          <p role="status" className="flex min-h-32 items-center justify-center gap-3 text-sm text-muted"><span aria-hidden="true" className="size-5 rounded-full border-2 border-line border-t-accent motion-safe:animate-spin" />Loading tasks…</p>
         )}
 
         {state.status === 'error' && (
-          <div className="flex flex-wrap items-center gap-3 px-5 py-6">
+          <div className="flex min-h-32 flex-wrap items-center justify-center gap-4 rounded-b-2xl bg-red-50/50 px-5 py-6">
             <p role="alert" className="text-sm text-red-800">Could not load your tasks.</p>
             <button type="button" onClick={retry} className={buttonStyle}>Retry</button>
           </div>
         )}
 
         {state.status === 'ready' && state.taskPage.data.length === 0 && (
-          <p role="status" className="px-5 py-8 text-sm text-muted">
-            {statusFilter ? 'No tasks match this status.' : 'You have no tasks yet.'}
-          </p>
+          <div className="grid justify-items-center gap-3 px-5 py-9 text-center">
+            <p role="status" className="font-semibold text-ink">
+              {statusFilter ? 'No tasks match this status.' : 'You have no tasks yet.'}
+            </p>
+            {!editor && (statusFilter ? (
+              <button type="button" className={buttonStyle} onClick={() => {
+                setStatusError(null)
+                changeFilter('')
+                filterControl.current?.focus()
+              }}>Show all tasks</button>
+            ) : (
+              <button type="button" className={buttonStyle} onClick={(event) => openEditor({ mode: 'create' }, event.currentTarget)}>
+                Create your first task
+              </button>
+            ))}
+          </div>
         )}
 
         {state.status === 'ready' && state.taskPage.data.length > 0 && (
@@ -331,6 +250,7 @@ export function TaskList({ token }: { token: string }) {
                 <TaskRow
                   key={task.id}
                   task={task}
+                  today={today}
                   actionsDisabled={actionsDisabled}
                   isUpdatingStatus={updatingStatusFor === task.id}
                   onEdit={(trigger) => openEditor({ mode: 'edit', task }, trigger)}
@@ -346,10 +266,10 @@ export function TaskList({ token }: { token: string }) {
                   Page {state.taskPage.meta.current_page} of {state.taskPage.meta.last_page}
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" className={buttonStyle} disabled={actionsDisabled || page === 1} onClick={() => goToPage(page - 1)}>
+                  <button type="button" className={buttonStyle} disabled={actionsDisabled || page === 1} onClick={() => navigateToPage(page - 1)}>
                     Previous
                   </button>
-                  <button type="button" className={buttonStyle} disabled={actionsDisabled || page === state.taskPage.meta.last_page} onClick={() => goToPage(page + 1)}>
+                  <button type="button" className={buttonStyle} disabled={actionsDisabled || page === state.taskPage.meta.last_page} onClick={() => navigateToPage(page + 1)}>
                     Next
                   </button>
                 </div>
