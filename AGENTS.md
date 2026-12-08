@@ -174,3 +174,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Keep framework-managed keys, such as queue job IDs, session IDs, cache keys, and Sanctum token primary keys, in their framework-supported formats. References to UUID application entities must still use UUID-compatible columns.
 - Preserve existing shared migration history and add new migrations for schema changes. Populated databases need an explicit ID mapping and reference backfill; do not bypass the UUID conversion guards or reset the application database with `migrate:fresh`.
 - Cover automatic UUID generation, uniqueness, persistence, affected relationships, and important migration failure modes through feature tests before implementation.
+
+## Pull Request Merges
+
+- Check against the current remote `master`, not a potentially stale local branch. Merging `master` into a feature branch updates the PR; it does not put the feature on `master`.
+- For a modify/delete conflict caused by a refactor, compare the old file's changes with its replacement. Carry over any missing behavior rather than restoring an obsolete copy. Run the affected tests and, for frontend changes, build with `npm --prefix frontend run build`.
+- Report conflicts for the merge method being checked. A normal merge can use the resolved branch even when GitHub cannot replay individual commits for a rebase. Choose **Create a merge commit** to preserve those commits, or **Squash and merge** to record the final changes as one commit.
