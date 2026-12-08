@@ -10,6 +10,8 @@ export type Task = {
 
 export type TaskInput = Pick<Task, 'title' | 'description' | 'status'>
 
+export type TaskStatusFilter = Task['status'] | ''
+
 export type TaskFieldErrors = Partial<Record<keyof TaskInput, string>>
 
 export const taskStatusLabels: Record<Task['status'], string> = {
@@ -26,14 +28,25 @@ export type TaskPage = {
   }
 }
 
-export async function listTasks(token: string, page: number, signal: AbortSignal) {
+export async function listTasks(token: string, page: number, status: TaskStatusFilter, signal: AbortSignal) {
   const response = await authenticatedApi.get<TaskPage>('/tasks', {
     headers: { Authorization: bearerToken(token) },
-    params: { page },
+    params: { page, status: status || undefined },
     signal,
   })
 
   return response.data
+}
+
+export async function deleteTask(token: string, taskId: string) {
+  try {
+    await authenticatedApi.delete(`/tasks/${taskId}`, {
+      headers: { Authorization: bearerToken(token) },
+    })
+  } catch (error) {
+    // A retry can receive 404 if an earlier request already removed the task.
+    if (!isAxiosError(error) || error.response?.status !== 404) throw error
+  }
 }
 
 export async function createTask(token: string, input: TaskInput) {
