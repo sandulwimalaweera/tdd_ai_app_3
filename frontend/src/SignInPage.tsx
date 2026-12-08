@@ -1,4 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
+import axios from 'axios'
+import { Link } from 'react-router'
+import { registered } from './authSlice'
+import type { Session } from './auth'
 import { Brand, BrandMark } from './Brand'
 import { requestSignIn } from './authSlice'
 import { useAppDispatch, useAppSelector } from './store'
@@ -42,17 +46,37 @@ function SignInPreview() {
   )
 }
 
-export function SignInPage() {
+export function SignInPage({ registering = false }: { registering?: boolean }) {
   const [showPassword, setShowPassword] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [registrationError, setRegistrationError] = useState('')
   const dispatch = useAppDispatch()
-  const { status, error } = useAppSelector((state) => state.auth)
-  const isSubmitting = status === 'pending'
+  const { status, error: signInError } = useAppSelector((state) => state.auth)
+  const error = registering ? registrationError : signInError
+  const isSubmitting = creating || status === 'pending'
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isSubmitting) return
 
     const fields = new FormData(event.currentTarget)
+    if (registering) {
+      setRegistrationError('')
+      setCreating(true)
+      try {
+        const response = await axios.post<{ data: Session }>('/api/register', Object.fromEntries(fields), {
+          headers: { Accept: 'application/json' }, timeout: 15000,
+        })
+        dispatch(registered(response.data.data))
+      } catch (error) {
+        const failure = axios.isAxiosError<{ errors?: Record<string, string[]> }>(error) ? error.response : undefined
+        const messages = Object.values(failure?.data?.errors ?? {}).flat().join(' ')
+        setRegistrationError(messages || (failure?.status === 429 ? 'Too many attempts. Try again in a minute.' : 'Could not create your account. Please try again.'))
+      } finally {
+        setCreating(false)
+      }
+      return
+    }
     void dispatch(requestSignIn({
       email: String(fields.get('email')).trim(),
       password: String(fields.get('password')),
@@ -68,11 +92,14 @@ export function SignInPage() {
           <div className="flex flex-1 items-center justify-center py-12 sm:px-5">
             <div className="flex w-full max-w-96 flex-col gap-8">
               <div className="flex flex-col gap-2.5 text-center">
-                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-3xl">Welcome back</h1>
-                <p className="text-sm leading-relaxed text-muted">Sign in to your Personal Tracker account.</p>
+                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-3xl">{registering ? 'Create your account' : 'Welcome back'}</h1>
+                <p className="text-sm leading-relaxed text-muted">{registering ? 'Start tracking your personal tasks.' : 'Sign in to your Personal Tracker account.'}</p>
               </div>
 
               <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+                {registering && <label className="grid gap-2 text-sm font-semibold">Name
+                  <input name="name" autoComplete="name" maxLength={191} required className={fieldClass} />
+                </label>}
                 <div className="flex flex-col gap-2">
                   <label htmlFor="email" className="text-sm font-semibold">Email address</label>
                   <input id="email" name="email" type="email" autoComplete="username" maxLength={191} placeholder="Enter your email address" required className={fieldClass} />
@@ -81,19 +108,25 @@ export function SignInPage() {
                 <div className="flex flex-col gap-2">
                   <label htmlFor="password" className="text-sm font-semibold">Password</label>
                   <div className="relative">
-                    <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className={fieldClass + ' pr-20'} />
+                    <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 8 : undefined} placeholder={registering ? 'At least 8 characters' : 'Enter your password'} required className={fieldClass + ' pr-20'} />
                     <button type="button" aria-controls="password" onClick={() => setShowPassword(!showPassword)} className={controlFocus + ' absolute inset-y-1 right-2 rounded-md px-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft'}>
                       {showPassword ? 'Hide' : 'Show'}<span className="sr-only"> password</span>
                     </button>
                   </div>
                 </div>
 
+                {registering && <label className="grid gap-2 text-sm font-semibold">Confirm password
+                  <input name="password_confirmation" autoComplete="new-password" type={showPassword ? 'text' : 'password'} required className={fieldClass} />
+                </label>}
                 {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
 
                 <button type="submit" disabled={isSubmitting} className={controlFocus + ' flex min-h-12 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-white shadow-[0_3px_8px_#0c6d7826] transition-colors hover:bg-accent-strong disabled:cursor-wait disabled:bg-accent-strong/75'}>
-                  {isSubmitting ? 'Signing in…' : 'Sign in'}
+                  {registering ? (creating ? 'Creating account…' : 'Create account') : (isSubmitting ? 'Signing in…' : 'Sign in')}
                 </button>
               </form>
+              {!isSubmitting && <Link className="self-center text-sm font-semibold text-accent underline" to={registering ? '/sign-in' : '/register'}>
+                {registering ? 'Already have an account? Sign in' : 'Create an account'}
+              </Link>}
             </div>
           </div>
         </section>
