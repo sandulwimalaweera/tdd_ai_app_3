@@ -33,6 +33,7 @@ class UpdateTaskRequest extends FormRequest
             'description' => [$this->isMethod('put') ? 'present' : 'sometimes', 'nullable', 'string', 'max:10000'],
             'status' => [...$presenceRules, 'required', Rule::enum(TaskStatus::class)],
             'id' => ['prohibited'],
+            'user_id' => ['prohibited'],
             'created_at' => ['prohibited'],
             'updated_at' => ['prohibited'],
         ];

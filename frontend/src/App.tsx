@@ -46,7 +46,7 @@ function App() {
         <Route
           path="/dashboard"
           element={session
-            ? <DashboardPage user={session.user} onSignOut={signOut} />
+            ? <DashboardPage user={session.user} token={session.access_token} onSignOut={signOut} />
             : <Navigate to="/sign-in" replace />
           }
         />

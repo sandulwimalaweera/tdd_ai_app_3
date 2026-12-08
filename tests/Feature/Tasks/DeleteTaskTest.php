@@ -3,7 +3,9 @@
 namespace Tests\Feature\Tasks;
 
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -11,10 +13,13 @@ class DeleteTaskTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_permanently_deletes_only_the_requested_task_without_authentication(): void
+    public function test_permanently_deletes_only_the_requested_task_for_the_owner(): void
     {
-        $task = Task::factory()->create();
-        $otherTask = Task::factory()->create();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $task = Task::factory()->for($user)->create();
+        $otherTask = Task::factory()->for($user)->create();
 
         $response = $this->deleteJson("/api/tasks/{$task->id}");
 
@@ -25,7 +30,10 @@ class DeleteTaskTest extends TestCase
 
     public function test_deleting_a_previously_deleted_task_returns_404(): void
     {
-        $task = Task::factory()->create();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $task = Task::factory()->for($user)->create();
         $task->delete();
 
         $response = $this->deleteJson("/api/tasks/{$task->id}");
@@ -37,6 +45,8 @@ class DeleteTaskTest extends TestCase
     #[DataProvider('missingTaskIds')]
     public function test_deleting_a_missing_or_malformed_uuid_returns_404(string $id): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $response = $this->deleteJson("/api/tasks/{$id}");
 
         $response->assertNotFound();

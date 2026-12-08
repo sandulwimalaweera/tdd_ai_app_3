@@ -15,6 +15,22 @@ class UserUuidMigrationTest extends TestCase
 {
     use DatabaseMigrations;
 
+    private const string UUID_MIGRATION = '2026_11_04_092628_convert_user_primary_keys_to_uuids.php';
+
+    /** @return array{'--path': list<string>} */
+    protected function migrateFreshUsing(): array
+    {
+        return [
+            '--path' => [
+                'database/migrations/0001_01_01_000000_create_users_table.php',
+                'database/migrations/0001_01_01_000001_create_cache_table.php',
+                'database/migrations/0001_01_01_000002_create_jobs_table.php',
+                'database/migrations/2026_11_03_165846_create_personal_access_tokens_table.php',
+                'database/migrations/'.self::UUID_MIGRATION,
+            ],
+        ];
+    }
+
     protected function tearDown(): void
     {
         try {
@@ -133,7 +149,7 @@ class UserUuidMigrationTest extends TestCase
 
     private function uuidMigration(): Migration
     {
-        return require database_path('migrations/2026_11_04_092628_convert_user_primary_keys_to_uuids.php');
+        return require database_path('migrations/'.self::UUID_MIGRATION);
     }
 
     private function assertUuidColumns(): void

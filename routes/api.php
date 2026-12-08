@@ -13,4 +13,4 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::apiResource('tasks', TaskController::class)->whereUuid('task');
+Route::apiResource('tasks', TaskController::class)->whereUuid('task')->middleware('auth:sanctum');
