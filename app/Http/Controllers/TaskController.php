@@ -15,7 +15,14 @@ class TaskController extends Controller
 {
     public function index(IndexTaskRequest $request): AnonymousResourceCollection
     {
-        $tasks = $request->user()->tasks()
+        $taskQuery = $request->user()->tasks();
+        $status = $request->validated('status');
+
+        if ($status !== null) {
+            $taskQuery->where('status', $status);
+        }
+
+        $tasks = $taskQuery
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 15))
