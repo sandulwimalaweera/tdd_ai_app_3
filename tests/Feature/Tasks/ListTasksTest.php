@@ -3,7 +3,9 @@
 namespace Tests\Feature\Tasks;
 
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -11,8 +13,10 @@ class ListTasksTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_returns_an_empty_paginated_list_without_authentication(): void
+    public function test_returns_an_empty_paginated_list_for_the_authenticated_user(): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $response = $this->getJson('/api/tasks');
 
         $response->assertOk()->assertJsonCount(0, 'data')
@@ -22,7 +26,10 @@ class ListTasksTest extends TestCase
 
     public function test_lists_fifteen_tasks_per_page_by_default(): void
     {
-        Task::factory()->count(16)->create();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        Task::factory()->for($user)->count(16)->create();
 
         $response = $this->getJson('/api/tasks');
 
@@ -33,9 +40,12 @@ class ListTasksTest extends TestCase
     #[DataProvider('orderedPages')]
     public function test_pagination_orders_by_creation_time_and_uuid(int $page, array $ids): void
     {
-        Task::factory()->create(['id' => '019a2f53-7c00-7000-8000-000000000001', 'created_at' => '2026-11-04 06:00:00']);
-        Task::factory()->create(['id' => '019a2f53-7c00-7000-8000-000000000002', 'created_at' => '2026-11-04 06:00:00']);
-        Task::factory()->create(['id' => '019a2f53-7c00-7000-8000-000000000003', 'created_at' => '2026-11-05 06:00:00']);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        Task::factory()->for($user)->create(['id' => '019a2f53-7c00-7000-8000-000000000001', 'created_at' => '2026-11-04 06:00:00']);
+        Task::factory()->for($user)->create(['id' => '019a2f53-7c00-7000-8000-000000000002', 'created_at' => '2026-11-04 06:00:00']);
+        Task::factory()->for($user)->create(['id' => '019a2f53-7c00-7000-8000-000000000003', 'created_at' => '2026-11-05 06:00:00']);
 
         $response = $this->getJson("/api/tasks?per_page=2&page={$page}");
 
@@ -46,6 +56,8 @@ class ListTasksTest extends TestCase
 
     public function test_accepts_the_maximum_page_size(): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $response = $this->getJson('/api/tasks?per_page=100');
 
         $response->assertOk()->assertJsonPath('meta.per_page', 100);
@@ -54,6 +66,8 @@ class ListTasksTest extends TestCase
     #[DataProvider('invalidPagination')]
     public function test_invalid_pagination_returns_422(string $query, string $field, string $message): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $response = $this->getJson("/api/tasks?{$query}");
 
         $response->assertUnprocessable()->assertJsonValidationErrors([$field])

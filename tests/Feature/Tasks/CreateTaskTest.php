@@ -3,9 +3,11 @@
 namespace Tests\Feature\Tasks;
 
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -13,8 +15,11 @@ class CreateTaskTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_creates_a_pending_task_with_a_uuid_without_authentication(): void
+    public function test_creates_a_pending_task_with_a_uuid_for_the_authenticated_user(): void
     {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
         $this->travelTo(Carbon::parse('2026-11-05 06:00:00', 'UTC'));
 
         $response = $this->postJson('/api/tasks', ['title' => 'Plan tomorrow']);
@@ -33,6 +38,7 @@ class CreateTaskTest extends TestCase
         $this->assertDatabaseCount('tasks', 1);
         $this->assertDatabaseHas('tasks', [
             'id' => $response->json('data.id'),
+            'user_id' => $user->id,
             'title' => 'Plan tomorrow',
             'description' => null,
             'status' => 'pending',
@@ -42,6 +48,8 @@ class CreateTaskTest extends TestCase
     #[DataProvider('taskStatuses')]
     public function test_creates_a_task_with_a_description_and_valid_status(string $status): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $payload = ['title' => 'Focus session', 'description' => 'Work without interruptions.', 'status' => $status];
 
         $response = $this->postJson('/api/tasks', $payload);
@@ -52,6 +60,8 @@ class CreateTaskTest extends TestCase
 
     public function test_accepts_the_maximum_title_and_description_lengths(): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $payload = ['title' => str_repeat('a', 191), 'description' => str_repeat('b', 10000)];
 
         $response = $this->postJson('/api/tasks', $payload);
@@ -62,7 +72,10 @@ class CreateTaskTest extends TestCase
 
     public function test_separate_tasks_receive_distinct_uuid_primary_keys(): void
     {
-        $firstTask = Task::factory()->create();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $firstTask = Task::factory()->for($user)->create();
 
         $response = $this->postJson('/api/tasks', ['title' => 'Another task']);
 
@@ -75,6 +88,8 @@ class CreateTaskTest extends TestCase
     #[DataProvider('invalidTasks')]
     public function test_invalid_input_returns_422_without_creating_a_task(array $payload, string $field, string $message): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $response = $this->postJson('/api/tasks', $payload);
 
         $response->assertUnprocessable()->assertJsonValidationErrors([$field]);

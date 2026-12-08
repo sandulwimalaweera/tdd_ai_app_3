@@ -15,7 +15,7 @@ class TaskController extends Controller
 {
     public function index(IndexTaskRequest $request): AnonymousResourceCollection
     {
-        $tasks = Task::query()
+        $tasks = $request->user()->tasks()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 15))
@@ -26,7 +26,7 @@ class TaskController extends Controller
 
     public function store(StoreTaskRequest $request): JsonResponse
     {
-        $task = Task::create($request->validated());
+        $task = $request->user()->tasks()->create($request->validated());
 
         return (new TaskResource($task->refresh()))->response()->setStatusCode(201);
     }

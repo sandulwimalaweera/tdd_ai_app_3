@@ -1,11 +1,18 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router'
 import { Brand } from './Brand'
+import { TaskList } from './TaskList'
 import type { Session } from './auth'
 
 const controlFocus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
 
-export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSignOut: () => Promise<void> }) {
+type DashboardPageProps = {
+  user: Session['user']
+  token: string
+  onSignOut: () => Promise<void>
+}
+
+export function DashboardPage({ user, token, onSignOut }: DashboardPageProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
@@ -36,7 +43,7 @@ export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSi
       </header>
 
       <div className="flex flex-1 flex-col md:flex-row">
-        <aside id="dashboard-sidebar" className={(menuOpen ? 'flex' : 'hidden') + ' flex-col gap-2 border-b border-line bg-white p-4 md:flex md:w-60 md:border-r md:border-b-0'}>
+        <aside id="dashboard-sidebar" className={(menuOpen ? 'flex' : 'hidden') + ' flex-col gap-2 border-b border-line bg-white p-4 md:flex md:w-60 md:shrink-0 md:border-r md:border-b-0'}>
           <nav aria-label="Main navigation">
             <NavLink to="/dashboard" end onClick={() => setMenuOpen(false)} className={controlFocus + ' block rounded-xl bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-strong'}>
               Dashboard
@@ -49,7 +56,9 @@ export function DashboardPage({ user, onSignOut }: { user: Session['user']; onSi
             <p role="alert" className="px-4 text-sm text-red-800">Could not sign out. Please try again.</p>
           )}
         </aside>
-        <main aria-label="Dashboard" className="flex-1" />
+        <main className="min-w-0 flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
+          <TaskList key={token} token={token} />
+        </main>
       </div>
     </div>
   )

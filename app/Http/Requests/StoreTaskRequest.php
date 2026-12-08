@@ -29,6 +29,7 @@ class StoreTaskRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'status' => ['sometimes', 'required', Rule::enum(TaskStatus::class)],
             'id' => ['prohibited'],
+            'user_id' => ['prohibited'],
             'created_at' => ['prohibited'],
             'updated_at' => ['prohibited'],
         ];
