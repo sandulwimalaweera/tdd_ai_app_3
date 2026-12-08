@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { authenticatedApi, bearerToken } from './auth'
 
 export type Task = {
@@ -5,6 +6,16 @@ export type Task = {
   title: string
   description: string | null
   status: 'pending' | 'in_progress' | 'completed'
+}
+
+export type TaskInput = Pick<Task, 'title' | 'description' | 'status'>
+
+export type TaskFieldErrors = Partial<Record<keyof TaskInput, string>>
+
+export const taskStatusLabels: Record<Task['status'], string> = {
+  pending: 'Pending',
+  in_progress: 'In progress',
+  completed: 'Completed',
 }
 
 export type TaskPage = {
@@ -23,4 +34,42 @@ export async function listTasks(token: string, page: number, signal: AbortSignal
   })
 
   return response.data
+}
+
+export async function createTask(token: string, input: TaskInput) {
+  const response = await authenticatedApi.post<{ data: Task }>('/tasks', input, {
+    headers: { Authorization: bearerToken(token) },
+  })
+
+  return response.data.data
+}
+
+export async function updateTask(token: string, taskId: string, input: Partial<TaskInput>) {
+  const response = await authenticatedApi.patch<{ data: Task }>(`/tasks/${taskId}`, input, {
+    headers: { Authorization: bearerToken(token) },
+  })
+
+  return response.data.data
+}
+
+export function taskSaveFeedback(error: unknown): { message: string; fields?: TaskFieldErrors } {
+  if (isAxiosError<{ errors?: Record<string, string[]> }>(error)) {
+    if (error.response?.status === 422) {
+      const errors = error.response.data?.errors
+      return {
+        message: 'Review the task details and try again.',
+        fields: {
+          title: errors?.title?.[0],
+          description: errors?.description?.[0],
+          status: errors?.status?.[0],
+        },
+      }
+    }
+
+    if (error.response?.status === 404) {
+      return { message: 'This task is no longer available.' }
+    }
+  }
+
+  return { message: 'Could not save the task. Please try again.' }
 }
