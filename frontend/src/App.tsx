@@ -39,6 +39,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/register" element={session ? <Navigate to="/dashboard" replace /> : <SignInPage key="register" registering />} />
         <Route
           path="/sign-in"
           element={session ? <Navigate to="/dashboard" replace /> : <SignInPage />}

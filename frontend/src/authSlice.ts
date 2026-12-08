@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import { readLegacySession, signIn, signInError, type Session } from './auth'
 
 type AuthState = {
@@ -38,6 +38,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    registered: (_, action: PayloadAction<Session>): AuthState => ({ session: action.payload, status: 'fulfilled', error: null }),
     signedOut: (): AuthState => ({ session: null, status: 'idle', error: null }),
   },
   extraReducers: (builder) => {
@@ -57,5 +58,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { signedOut } = authSlice.actions
+export const { registered, signedOut } = authSlice.actions
 export const authReducer = authSlice.reducer
