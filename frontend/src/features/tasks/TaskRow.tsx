@@ -23,7 +23,7 @@ export function TaskRow({ task, today, actionsDisabled, isUpdatingStatus, onEdit
   const dueDate = task.due_date
 
   return (
-    <li className="flex flex-col items-start gap-3 px-4 py-4 sm:flex-row sm:justify-between sm:px-5">
+    <li className="flex flex-col items-start gap-3 px-4 py-4 @2xl:flex-row @2xl:justify-between @2xl:px-5">
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="font-semibold wrap-anywhere">{task.title}</h2>
         {task.description && (
@@ -38,13 +38,13 @@ export function TaskRow({ task, today, actionsDisabled, isUpdatingStatus, onEdit
           </p>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="grid w-full grid-cols-2 items-center gap-2 @sm:flex @sm:w-auto @sm:flex-wrap">
         <select
           aria-label={`Status for ${task.title}`}
           value={task.status}
           disabled={actionsDisabled}
           onChange={(event) => onStatusChange(event.currentTarget.value as Task['status'])}
-          className={`min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${statusStyles[task.status]}`}
+          className={`col-span-2 min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${statusStyles[task.status]}`}
         >
           {Object.entries(taskStatusLabels).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>

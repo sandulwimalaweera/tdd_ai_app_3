@@ -48,8 +48,8 @@ export function SignInPage({ registering = false }: { registering?: boolean }) {
         <section className="flex flex-col rounded-2xl px-5 py-6 sm:border sm:border-line sm:px-7">
           <Brand />
 
-          <div className="flex flex-1 items-center justify-center py-12 sm:px-5">
-            <div className="flex w-full max-w-96 flex-col gap-8">
+          <div className="flex flex-1 items-center justify-center py-6 sm:px-5 sm:py-12">
+            <div className="flex w-full max-w-96 flex-col gap-6 sm:gap-8">
               <div className="flex flex-col gap-2.5 text-center">
                 <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-3xl">{registering ? 'Create your account' : 'Welcome back'}</h1>
                 <p className="text-sm leading-relaxed text-muted">{registering ? 'Start tracking your personal tasks.' : 'Sign in to your Personal Tracker account.'}</p>
@@ -68,7 +68,7 @@ export function SignInPage({ registering = false }: { registering?: boolean }) {
                   <label htmlFor="password" className="text-sm font-semibold">Password</label>
                   <div className="relative">
                     <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 8 : undefined} placeholder={registering ? 'At least 8 characters' : 'Enter your password'} required className={fieldClass + ' pr-20'} />
-                    <button type="button" aria-controls="password" onClick={() => setShowPassword(!showPassword)} className={controlFocus + ' absolute inset-y-1 right-2 rounded-md px-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft'}>
+                    <button type="button" aria-controls="password" onClick={() => setShowPassword(!showPassword)} className={controlFocus + ' absolute inset-y-0 right-2 rounded-md px-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft'}>
                       {showPassword ? 'Hide' : 'Show'}<span className="sr-only"> password</span>
                     </button>
                   </div>
@@ -83,7 +83,7 @@ export function SignInPage({ registering = false }: { registering?: boolean }) {
                   {registering ? (creating ? 'Creating account…' : 'Create account') : (isSubmitting ? 'Signing in…' : 'Sign in')}
                 </button>
               </form>
-              {!isSubmitting && <Link className="self-center text-sm font-semibold text-accent underline" to={registering ? '/sign-in' : '/register'}>
+              {!isSubmitting && <Link className="inline-flex min-h-11 items-center self-center rounded-sm px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent" to={registering ? '/sign-in' : '/register'}>
                 {registering ? 'Already have an account? Sign in' : 'Create an account'}
               </Link>}
             </div>

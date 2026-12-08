@@ -153,7 +153,7 @@ export function TaskList({ token }: { token: string }) {
   }
 
   return (
-    <section aria-labelledby="tasks-heading" className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <section aria-labelledby="tasks-heading" className="@container mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 id="tasks-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">My tasks</h1>
         <button
@@ -211,7 +211,7 @@ export function TaskList({ token }: { token: string }) {
 
       {statusError && <p role="alert" className="text-sm text-red-800">{statusError}</p>}
 
-      <div className="rounded-2xl border border-line bg-white">
+      <div className="rounded-2xl border border-line bg-white shadow-sm">
         {state.status === 'loading' && (
           <p role="status" className="px-5 py-8 text-sm text-muted">Loading tasks…</p>
         )}
