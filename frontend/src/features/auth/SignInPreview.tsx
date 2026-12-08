@@ -1,4 +1,4 @@
-import { BrandMark } from './Brand'
+import { BrandMark } from '../../components/Brand'
 
 export function SignInPreview() {
   return (

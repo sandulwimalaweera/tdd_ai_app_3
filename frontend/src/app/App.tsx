@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { DashboardPage } from './DashboardPage'
-import { SignInPage } from './SignInPage'
-import { authenticatedApi, bearerToken, revokeSession } from './auth'
-import { signedOut } from './authSlice'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { SignInPage } from '../features/auth/SignInPage'
+import { authenticatedApi, bearerToken, revokeSession } from '../features/auth/auth'
+import { signedOut } from '../features/auth/authSlice'
 import { persistor, store, useAppDispatch, useAppSelector } from './store'
 
 function App() {

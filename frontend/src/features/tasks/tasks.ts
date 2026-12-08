@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { authenticatedApi, bearerToken } from './auth'
+import { authenticatedApi, bearerToken } from '../auth/auth'
 
 export type Task = {
   id: string

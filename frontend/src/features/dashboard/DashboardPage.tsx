@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router'
-import { Brand } from './Brand'
-import { TaskList } from './TaskList'
-import type { Session } from './auth'
+import { Brand } from '../../components/Brand'
+import { TaskList } from '../tasks/TaskList'
+import type { Session } from '../auth/auth'
 
 const controlFocus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
 

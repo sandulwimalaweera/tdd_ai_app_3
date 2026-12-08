@@ -4,8 +4,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   FLUSH, PAUSE, PERSIST, PURGE, REGISTER, REHYDRATE, persistReducer, persistStore,
 } from 'redux-persist'
-import { authenticatedApi, bearerToken, clearLegacySession } from './auth'
-import { authReducer, signedOut } from './authSlice'
+import { authenticatedApi, bearerToken, clearLegacySession } from '../features/auth/auth'
+import { authReducer, signedOut } from '../features/auth/authSlice'
 
 const sessionStorageAdapter = {
   async getItem(key: string) {
