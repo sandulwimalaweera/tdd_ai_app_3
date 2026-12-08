@@ -168,25 +168,6 @@ export function TaskList({ token }: { token: string }) {
 
       <p role="status" className="sr-only">{announcement}</p>
 
-      <label className="flex w-fit flex-wrap items-center gap-2 text-sm font-semibold">
-        <span>Filter by status</span>
-        <select
-          ref={filterControl}
-          value={statusFilter}
-          disabled={actionsDisabled}
-          onChange={(event) => {
-            setStatusError(null)
-            changeFilter(event.currentTarget.value as TaskStatusFilter)
-          }}
-          className={buttonStyle + ' min-w-36 bg-white'}
-        >
-          <option value="">All</option>
-          {Object.entries(taskStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </label>
-
       {editor && (
         <TaskForm
           key={editor.mode === 'edit' ? editor.task.id : 'new'}
@@ -212,21 +193,54 @@ export function TaskList({ token }: { token: string }) {
       {statusError && <p role="alert" className="text-sm text-red-800">{statusError}</p>}
 
       <div className="rounded-2xl border border-line bg-white shadow-sm">
+        <div className="rounded-t-2xl border-b border-line bg-accent-soft/40 px-4 py-3 sm:px-5">
+          <label className="flex w-fit flex-wrap items-center gap-2 text-sm font-semibold">
+            <span>Filter by status</span>
+            <select
+              ref={filterControl}
+              value={statusFilter}
+              disabled={actionsDisabled}
+              onChange={(event) => {
+                setStatusError(null)
+                changeFilter(event.currentTarget.value as TaskStatusFilter)
+              }}
+              className={buttonStyle + ' min-w-36 bg-white'}
+            >
+              <option value="">All</option>
+              {Object.entries(taskStatusLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         {state.status === 'loading' && (
-          <p role="status" className="px-5 py-8 text-sm text-muted">Loading tasks…</p>
+          <p role="status" className="flex min-h-32 items-center justify-center gap-3 text-sm text-muted"><span aria-hidden="true" className="size-5 rounded-full border-2 border-line border-t-accent motion-safe:animate-spin" />Loading tasks…</p>
         )}
 
         {state.status === 'error' && (
-          <div className="flex flex-wrap items-center gap-3 px-5 py-6">
+          <div className="flex min-h-32 flex-wrap items-center justify-center gap-4 rounded-b-2xl bg-red-50/50 px-5 py-6">
             <p role="alert" className="text-sm text-red-800">Could not load your tasks.</p>
             <button type="button" onClick={retry} className={buttonStyle}>Retry</button>
           </div>
         )}
 
         {state.status === 'ready' && state.taskPage.data.length === 0 && (
-          <p role="status" className="px-5 py-8 text-sm text-muted">
-            {statusFilter ? 'No tasks match this status.' : 'You have no tasks yet.'}
-          </p>
+          <div className="grid justify-items-center gap-3 px-5 py-9 text-center">
+            <p role="status" className="font-semibold text-ink">
+              {statusFilter ? 'No tasks match this status.' : 'You have no tasks yet.'}
+            </p>
+            {!editor && (statusFilter ? (
+              <button type="button" className={buttonStyle} onClick={() => {
+                setStatusError(null)
+                changeFilter('')
+                filterControl.current?.focus()
+              }}>Show all tasks</button>
+            ) : (
+              <button type="button" className={buttonStyle} onClick={(event) => openEditor({ mode: 'create' }, event.currentTarget)}>
+                Create your first task
+              </button>
+            ))}
+          </div>
         )}
 
         {state.status === 'ready' && state.taskPage.data.length > 0 && (
