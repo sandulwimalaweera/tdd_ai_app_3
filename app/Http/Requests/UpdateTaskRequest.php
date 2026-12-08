@@ -32,6 +32,7 @@ class UpdateTaskRequest extends FormRequest
             'title' => [...$presenceRules, 'required', 'string', 'max:191'],
             'description' => [$this->isMethod('put') ? 'present' : 'sometimes', 'nullable', 'string', 'max:10000'],
             'status' => [...$presenceRules, 'required', Rule::enum(TaskStatus::class)],
+            'due_date' => ['bail', 'sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'id' => ['prohibited'],
             'user_id' => ['prohibited'],
             'created_at' => ['prohibited'],
@@ -46,7 +47,7 @@ class UpdateTaskRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($this->isMethod('patch') && ! $this->hasAny(['title', 'description', 'status'])) {
+                if ($this->isMethod('patch') && ! $this->hasAny(['title', 'description', 'status', 'due_date'])) {
                     $validator->errors()->add('task', 'Provide at least one task field to update.');
                 }
             },
