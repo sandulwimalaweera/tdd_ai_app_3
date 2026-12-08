@@ -6,9 +6,10 @@ export type Task = {
   title: string
   description: string | null
   status: 'pending' | 'in_progress' | 'completed'
+  due_date: string | null
 }
 
-export type TaskInput = Pick<Task, 'title' | 'description' | 'status'>
+export type TaskInput = Pick<Task, 'title' | 'description' | 'status' | 'due_date'>
 
 export type TaskStatusFilter = Task['status'] | ''
 
@@ -75,6 +76,7 @@ export function taskSaveFeedback(error: unknown): { message: string; fields?: Ta
           title: errors?.title?.[0],
           description: errors?.description?.[0],
           status: errors?.status?.[0],
+          due_date: errors?.due_date?.[0],
         },
       }
     }

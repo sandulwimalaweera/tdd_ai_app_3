@@ -17,9 +17,11 @@ export function TaskForm({ task, isSaving, fieldErrors, error, onCancel, onSave 
   const formId = useId()
   const form = useRef<HTMLFormElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
+  const dueDateInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(task?.title ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
   const [status, setStatus] = useState<Task['status']>(task?.status ?? 'pending')
+  const [dueDate, setDueDate] = useState(task?.due_date ?? '')
 
   useEffect(() => {
     titleInput.current?.focus()
@@ -37,7 +39,13 @@ export function TaskForm({ task, isSaving, fieldErrors, error, onCancel, onSave 
       title: title.trim(),
       description: description.trim() || null,
       status,
+      due_date: dueDate || null,
     })
+  }
+
+  function clearDueDate() {
+    setDueDate('')
+    dueDateInput.current?.focus()
   }
 
   return (
@@ -85,6 +93,33 @@ export function TaskForm({ task, isSaving, fieldErrors, error, onCancel, onSave 
             className={fieldStyle + ' resize-y'}
           />
           {fieldErrors?.description && <p id={formId + '-description-error'} className="text-sm text-red-800">{fieldErrors.description}</p>}
+        </div>
+
+        <div className="flex flex-col gap-1.5 sm:max-w-xs">
+          <label htmlFor={formId + '-due-date'} className="text-sm font-semibold">
+            Due date <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              ref={dueDateInput}
+              id={formId + '-due-date'}
+              name="due_date"
+              type="date"
+              min="1000-01-01"
+              max="9999-12-31"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              aria-invalid={Boolean(fieldErrors?.due_date)}
+              aria-describedby={fieldErrors?.due_date ? formId + '-due-date-error' : undefined}
+              className={fieldStyle + ' min-w-0'}
+            />
+            {dueDate && (
+              <button type="button" onClick={clearDueDate} className={buttonStyle + ' shrink-0 border border-line text-accent-strong hover:bg-accent-soft'}>
+                Clear date
+              </button>
+            )}
+          </div>
+          {fieldErrors?.due_date && <p id={formId + '-due-date-error'} className="text-sm text-red-800">{fieldErrors.due_date}</p>}
         </div>
 
         {task && (

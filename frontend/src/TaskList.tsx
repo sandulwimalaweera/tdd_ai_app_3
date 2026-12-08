@@ -21,9 +21,19 @@ const statusStyles: Record<Task['status'], string> = {
 
 const buttonBase = 'min-h-11 rounded-lg border border-line px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:hover:bg-white'
 const buttonStyle = buttonBase + ' text-accent-strong hover:bg-accent-soft'
+const dueDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+
+function localCalendarDate() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+
+  return `${now.getFullYear()}-${month}-${day}`
+}
 
 type TaskRowProps = {
   task: Task
+  today: string
   actionsDisabled: boolean
   isUpdatingStatus: boolean
   onEdit: (trigger: HTMLButtonElement) => void
@@ -31,13 +41,23 @@ type TaskRowProps = {
   onStatusChange: (status: Task['status']) => void
 }
 
-function TaskRow({ task, actionsDisabled, isUpdatingStatus, onEdit, onDelete, onStatusChange }: TaskRowProps) {
+function TaskRow({ task, today, actionsDisabled, isUpdatingStatus, onEdit, onDelete, onStatusChange }: TaskRowProps) {
+  const dueDate = task.due_date
+
   return (
     <li className="flex flex-col items-start gap-3 px-4 py-4 sm:flex-row sm:justify-between sm:px-5">
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="font-semibold wrap-anywhere">{task.title}</h2>
         {task.description && (
           <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted">{task.description}</p>
+        )}
+        {dueDate && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <span>Due <time dateTime={dueDate}>{dueDateFormat.format(new Date(`${dueDate}T00:00:00Z`))}</time></span>
+            {task.status !== 'completed' && dueDate < today && (
+              <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800">Overdue</span>
+            )}
+          </p>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -77,6 +97,7 @@ function TaskRow({ task, actionsDisabled, isUpdatingStatus, onEdit, onDelete, on
 }
 
 export function TaskList({ token }: { token: string }) {
+  const [today, setToday] = useState(localCalendarDate)
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('')
   const [attempt, setAttempt] = useState(0)
@@ -94,6 +115,14 @@ export function TaskList({ token }: { token: string }) {
   const deleteTrigger = useRef<HTMLButtonElement | null>(null)
   const filterControl = useRef<HTMLSelectElement | null>(null)
   const actionsDisabled = editor !== null || updatingStatusFor !== null || taskToDelete !== null
+
+  useEffect(() => {
+    const now = new Date()
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    const timeout = setTimeout(() => setToday(localCalendarDate()), nextDay.getTime() - now.getTime())
+
+    return () => clearTimeout(timeout)
+  }, [today])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -331,6 +360,7 @@ export function TaskList({ token }: { token: string }) {
                 <TaskRow
                   key={task.id}
                   task={task}
+                  today={today}
                   actionsDisabled={actionsDisabled}
                   isUpdatingStatus={updatingStatusFor === task.id}
                   onEdit={(trigger) => openEditor({ mode: 'edit', task }, trigger)}

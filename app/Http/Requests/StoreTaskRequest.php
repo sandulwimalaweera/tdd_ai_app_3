@@ -28,6 +28,7 @@ class StoreTaskRequest extends FormRequest
             'title' => ['required', 'string', 'max:191'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'status' => ['sometimes', 'required', Rule::enum(TaskStatus::class)],
+            'due_date' => ['bail', 'sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'id' => ['prohibited'],
             'user_id' => ['prohibited'],
             'created_at' => ['prohibited'],

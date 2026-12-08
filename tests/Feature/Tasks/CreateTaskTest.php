@@ -30,6 +30,7 @@ class CreateTaskTest extends TestCase
                 'title' => 'Plan tomorrow',
                 'description' => null,
                 'status' => 'pending',
+                'due_date' => null,
                 'created_at' => '2026-11-05T06:00:00.000000Z',
                 'updated_at' => '2026-11-05T06:00:00.000000Z',
             ],
@@ -42,6 +43,7 @@ class CreateTaskTest extends TestCase
             'title' => 'Plan tomorrow',
             'description' => null,
             'status' => 'pending',
+            'due_date' => null,
         ]);
     }
 

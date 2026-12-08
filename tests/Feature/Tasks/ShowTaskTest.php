@@ -31,6 +31,7 @@ class ShowTaskTest extends TestCase
                 'title' => 'Write journal',
                 'description' => null,
                 'status' => 'completed',
+                'due_date' => null,
                 'created_at' => '2026-11-05T06:00:00.000000Z',
                 'updated_at' => '2026-11-05T06:00:00.000000Z',
             ],

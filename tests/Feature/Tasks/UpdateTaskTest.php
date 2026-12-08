@@ -31,6 +31,7 @@ class UpdateTaskTest extends TestCase
                 'title' => 'Updated title',
                 'description' => 'Keep this description.',
                 'status' => 'in_progress',
+                'due_date' => null,
                 'created_at' => '2026-11-05T06:00:00.000000Z',
                 'updated_at' => '2026-11-05T07:00:00.000000Z',
             ],
