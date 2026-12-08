@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AccountPage } from '../features/dashboard/AccountPage'
+import { TaskList } from '../features/tasks/TaskList'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { authenticatedApi, bearerToken, revokeSession } from '../features/auth/auth'
@@ -47,10 +49,13 @@ function App() {
         <Route
           path="/dashboard"
           element={session
-            ? <DashboardPage user={session.user} token={session.access_token} onSignOut={signOut} />
+            ? <DashboardPage user={session.user} />
             : <Navigate to="/sign-in" replace />
           }
-        />
+        >
+          <Route index element={session && <TaskList key={session.access_token} token={session.access_token} />} />
+          <Route path="account" element={session && <AccountPage user={session.user} onSignOut={signOut} />} />
+        </Route>
         <Route path="*" element={<Navigate to={session ? '/dashboard' : '/sign-in'} replace />} />
       </Routes>
     </BrowserRouter>
