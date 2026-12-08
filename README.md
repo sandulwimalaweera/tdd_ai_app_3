@@ -1,58 +1,189 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Task Tracker
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A full-stack task management application for creating, organizing, filtering, updating, and deleting personal tasks. The Laravel API uses UUID-based users and tasks with Sanctum bearer-token authentication, while the React frontend provides sign-in, registration, dashboard, and account experiences.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Register and sign in with bearer-token authentication
+- View the authenticated user's profile
+- Create, list, update, show, and delete tasks
+- Filter tasks by `pending`, `in_progress`, or `completed` status
+- Assign due dates to tasks
+- Keep the browser session persisted for authenticated users
+- Protect task APIs and user data with Sanctum authentication
+- Use UUID primary keys for users and tasks
+- Run a focused Pest test suite for authentication, tasks, ownership, UUIDs, and migrations
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Backend
 
-## Learning Laravel
+- PHP 8.3+
+- Laravel 13
+- Laravel Sanctum 4
+- SQLite by default
+- Pest 4 for feature and unit tests
+- Laravel Pint for PHP formatting
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Frontend
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- React 19
+- TypeScript 6
+- Vite 8
+- React Router 8
+- Redux Toolkit 2
+- Redux Persist
+- Axios
+- Tailwind CSS 4
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Project Structure
 
-## Agentic Development
+```text
+app/
+  Enums/                 Task status values
+  Http/Controllers/      Registration, sign-in, sign-out, and task endpoints
+  Http/Requests/         API validation rules
+  Http/Resources/        API response transformations
+  Models/                User and Task Eloquent models
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+database/
+  migrations/            Users, tasks, cache, queues, Sanctum tokens, UUID changes
+  factories/             Test data factories
+  seeders/               Database seeders
 
-```bash
-composer require laravel/boost --dev
+routes/
+  api.php                Public authentication and protected task routes
 
-php artisan boost:install
+frontend/
+  src/
+    app/                 Redux store and top-level route configuration
+    components/          Shared UI, including application branding
+    features/            Authentication, dashboard, and task modules
+    main.tsx             React entry point
+
+tests/                    Pest unit and feature tests
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## How It Works
 
-## Contributing
+The React application is mounted from `frontend/src/main.tsx` and wrapped with Redux and persisted session state. Routes in `frontend/src/app/App.tsx` send unauthenticated users to sign-in or registration and protected users to the dashboard.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The frontend calls Laravel through `/api`. Vite proxies API requests to `http://127.0.0.1:8000` by default. Laravel routes in `routes/api.php` expose registration, sign-in, sign-out, profile, and task CRUD endpoints. Task and sign-out endpoints require a Sanctum bearer token.
 
-## Code of Conduct
+The `TaskController` reads and modifies only tasks belonging to the authenticated user. `Task` and `User` use UUID primary keys; tasks belong to a user and may have one of the `pending`, `in_progress`, or `completed` statuses. Due dates are persisted and cast to dates in the Eloquent model.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## API Overview
 
-## Security Vulnerabilities
+| Method | Endpoint | Authentication | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/register` | No | Create a user account |
+| `POST` | `/api/sign-in` | No | Sign in and receive an access token |
+| `POST` | `/api/sign-out` | Bearer token | Revoke the current session |
+| `GET` | `/api/user` | Bearer token | Get the authenticated user |
+| `GET` | `/api/tasks` | Bearer token | List tasks; optionally filter by status |
+| `POST` | `/api/tasks` | Bearer token | Create a task |
+| `GET` | `/api/tasks/{task}` | Bearer token | Show a task |
+| `PUT/PATCH` | `/api/tasks/{task}` | Bearer token | Update a task |
+| `DELETE` | `/api/tasks/{task}` | Bearer token | Delete a task |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Requirements
+
+- PHP 8.3 or newer
+- Composer
+- Node.js and npm
+- SQLite support for the default database configuration
+
+## Setup
+
+1. Clone the repository and enter it:
+
+```bash
+git clone https://github.com/sandulwimalaweera/tdd_ai_app_3.git
+cd tdd_ai_app_3
+```
+
+2. Install dependencies, create the environment file, generate an application key, migrate the database, and build the frontend:
+
+```bash
+composer run setup
+```
+
+The setup script copies `.env.example` to `.env` if needed, installs Composer dependencies, generates `APP_KEY`, runs migrations, installs frontend dependencies, and builds the React application.
+
+## Running the Application
+
+Start Laravel and the frontend development server:
+
+```bash
+composer run dev
+```
+
+Laravel is available at `http://127.0.0.1:8000` and the Vite development server provides the React application. If the services are started separately, use:
+
+```bash
+php artisan serve
+npm run dev
+```
+
+To build the frontend for production:
+
+```bash
+npm run build
+```
+
+## Database
+
+The default `.env.example` configuration uses SQLite. Before the first migration, ensure `database/database.sqlite` exists:
+
+```bash
+touch database/database.sqlite
+php artisan migrate
+```
+
+The migration set creates framework tables, UUID-based users and tasks, Sanctum personal access tokens, task ownership, and task due dates.
+
+## Testing
+
+Run the complete Pest test suite:
+
+```bash
+composer test
+```
+
+Run Artisan tests directly:
+
+```bash
+php artisan test
+```
+
+The tests cover registration and sign-in, session sign-out, task CRUD operations, status filtering, task ownership, due dates, and UUID migration behavior.
+
+## Code Quality
+
+Format the PHP codebase with Pint:
+
+```bash
+./vendor/bin/pint
+```
+
+Lint the React codebase:
+
+```bash
+npm --prefix frontend run lint
+```
+
+## Environment Configuration
+
+Key backend settings live in `.env`:
+
+- `APP_URL=http://localhost:8000`
+- `DB_CONNECTION=sqlite`
+- `SESSION_DRIVER=database`
+- `CACHE_STORE=database`
+- `QUEUE_CONNECTION=database`
+
+Set `LARAVEL_API_URL` in `frontend/.env` only if the Laravel API should be reached at a different address. It defaults to `http://127.0.0.1:8000`.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The Laravel framework is MIT licensed. This project's license should be added explicitly if it differs from the framework dependency.
